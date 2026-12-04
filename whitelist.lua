@@ -1,4 +1,5 @@
 return {
 	["Gomezmedina0"] = true,
-	["ThekillersCM"] = true
+	["ThekillersCM"] = true,
+	["Sub2_SATheifGaming"] = true
 }
