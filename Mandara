@@ -1,1 +1,1 @@
-local _a=(function(v0,v1,v2,v3)local v4={}return function(v5)local v6=v4[v5]if v6==nil then local v7=v3[v5]local v8={}for v9=1,#v7[1] do v8[v9]=v1((v0(v7[1],v9)-v7[2]-v9*v7[3])%256)end v6=v2(v8)v4[v5]=v6 end return v6 end end)(string.byte,string.char,table.concat,{{"\207\047\131\211\042\069\142\226\106\188\035\107\204\013\045\185\025\042\187\018\088\175\206\084\173\001\082\124\201\079\161\246\072\157\242\072\106\192\065\102\235\062\096\188\011\144\225\052\088\177\004\086\176\252\082",19,84}});(_a(1)))()
+https://cathub.fr/load/affc92dbcabce35b3dc194eba1653913
