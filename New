@@ -9,7 +9,7 @@ local Players = game:GetService("Players")
 local Player = Players.LocalPlayer
 local PlayerMouse = Player:GetMouse()
 
-local redzlib = {
+local veltrolib = {
 	Themes = {
 		Darker = {
 			["Color Hub 1"] = ColorSequence.new({
@@ -1232,11 +1232,13 @@ local redzlib = {
 	},
 	Save = {
 		UISize = {550, 380},
-		TabSize = 32,
+		TabSize = 135,
 		TabHeight = 32,
 		Theme = "Darker",
 		Transparency = 0.03,
-		MinimizeButtons = {}
+		MinimizeButtons = {},
+		MainImage = "",
+		Scale = 465
 	},
 	Settings = {},
 	Connection = {},
@@ -1512,6 +1514,7 @@ local redzlib = {
 			["droplet"] = "rbxassetid://10723344432",
 			["droplets"] = "rbxassetid://10734883356",
 			["drumstick"] = "rbxassetid://10723344737",
+			["dumbbell"] = "rbxassetid://80277236776212",
 			["edit"] = "rbxassetid://10734883598",
 			["edit2"] = "rbxassetid://10723344885",
 			["edit3"] = "rbxassetid://10723345088",
@@ -2070,17 +2073,20 @@ local redzlib = {
 }
 
 local ViewportSize = workspace.CurrentCamera.ViewportSize
-local UIScale = ViewportSize.Y / 450
+local BaseScale = ViewportSize.Y / veltrolib.Save.Scale
+local UIScale = BaseScale
 
-local Settings = redzlib.Settings
-local Flags = redzlib.Flags
+local Settings = veltrolib.Settings
+local Flags = veltrolib.Flags
 
 local SetProps, SetChildren, InsertTheme, Create do
 	InsertTheme = function(Instance, Type)
-		table.insert(redzlib.Instances, {
-			Instance = Instance,
-			Type = Type
-		})
+		local Entry = { Instance = Instance, Type = Type }
+		table.insert(veltrolib.Instances, Entry)
+		Instance.Destroying:Once(function()
+			local idx = table.find(veltrolib.Instances, Entry)
+			if idx then table.remove(veltrolib.Instances, idx) end
+		end)
 		return Instance
 	end
 
@@ -2121,9 +2127,9 @@ local SetProps, SetChildren, InsertTheme, Create do
 		return new
 	end
 
-	local SaveRoot    = "Smoothlibelerium"
-	local SaveFolder  = SaveRoot .. "/LibrarySettings"
-	local SaveFile    = SaveFolder .. "/smooth library.json"
+	local SaveRoot    = "Veltro-Lib"
+	local SaveFolder  = SaveRoot .. "/Ui-Settings"
+	local SaveFile    = SaveFolder .. "/Veltro-Lib-Ui.json"
 	local ImgCache    = SaveFolder .. "/images"
 
 	local function EnsureFolders()
@@ -2133,7 +2139,10 @@ local SetProps, SetChildren, InsertTheme, Create do
 		if not isfolder(ImgCache)   then makefolder(ImgCache)   end
 	end
 
+	local ImageAssetCache = {}
+
 	local function FetchHttpImage(url)
+		if ImageAssetCache[url] then return ImageAssetCache[url] end
 		if not writefile or not makefolder then return url end
 		EnsureFolders()
 		local ext  = url:match("%.(%w+)%??[^%.]*$") or "png"
@@ -2148,23 +2157,26 @@ local SetProps, SetChildren, InsertTheme, Create do
 		end
 		if isfile(path) then
 			local ok, asset = pcall(getcustomasset, path)
-			if ok then return asset end
+			if ok then
+				ImageAssetCache[url] = asset
+				return asset
+			end
 		end
 		return url
 	end
 
-	redzlib.FetchHttpImage = FetchHttpImage
+	veltrolib.FetchHttpImage = FetchHttpImage
 
 	local function Save(file)
 		if readfile and isfile and isfile(file) then
 			local decode = HttpService:JSONDecode(readfile(file))
 			if type(decode) == "table" then
-				if rawget(decode, "UISize") then redzlib.Save["UISize"] = decode["UISize"] end
-				if rawget(decode, "TabSize") then redzlib.Save["TabSize"] = decode["TabSize"] end
-				if rawget(decode, "TabHeight") then redzlib.Save["TabHeight"] = decode["TabHeight"] end
-				if rawget(decode, "Theme") and VerifyTheme(decode["Theme"]) then redzlib.Save["Theme"] = decode["Theme"] end
-				if rawget(decode, "Transparency") then redzlib.Save["Transparency"] = decode["Transparency"] end
-				if rawget(decode, "MinimizeButtons") then redzlib.Save["MinimizeButtons"] = decode["MinimizeButtons"] end
+				if rawget(decode, "UISize") then veltrolib.Save["UISize"] = decode["UISize"] end
+				if rawget(decode, "TabHeight") then veltrolib.Save["TabHeight"] = decode["TabHeight"] end
+				if rawget(decode, "Theme") and VerifyTheme(decode["Theme"]) then veltrolib.Save["Theme"] = decode["Theme"] end
+				if rawget(decode, "Transparency") then veltrolib.Save["Transparency"] = decode["Transparency"] end
+				if rawget(decode, "MinimizeButtons") then veltrolib.Save["MinimizeButtons"] = decode["MinimizeButtons"] end
+				if rawget(decode, "MainImage") then veltrolib.Save["MainImage"] = decode["MainImage"] end
 			end
 		end
 	end
@@ -2230,7 +2242,7 @@ local Funcs = {} do
 	end
 end
 
-local Connections, Connection = {}, redzlib.Connection do
+local Connections, Connection = {}, veltrolib.Connection do
 	local function NewConnectionList(List)
 		if type(List) ~= "table" then return end
 
@@ -2387,7 +2399,7 @@ local function MakeDrag(Instance)
 end
 
 local function VerifyTheme(Theme)
-	for name,_ in pairs(redzlib.Themes) do
+	for name,_ in pairs(veltrolib.Themes) do
 		if name == Theme then
 			return true
 		end
@@ -2405,27 +2417,27 @@ end
 
 local function SaveJson(save)
 	if not writefile then return end
-	local Root   = "Smoothlibelerium"
-	local Folder = Root .. "/LibrarySettings"
+	local Root   = "Veltro-Lib"
+	local Folder = Root .. "/Ui-Settings"
 	if makefolder then
 		if not isfolder(Root)   then makefolder(Root)   end
 		if not isfolder(Folder) then makefolder(Folder) end
 	end
 	local json = HttpService:JSONEncode(save)
-	writefile(Folder .. "/smooth library.json", json)
+	writefile(Folder .. "/Veltro-Lib-Ui.json", json)
 end
 
-local Theme = redzlib.Themes[redzlib.Save.Theme]
+local Theme = veltrolib.Themes[veltrolib.Save.Theme]
 
-local CurrentTransparency = redzlib.Save.Transparency or 0.03
+local CurrentTransparency = veltrolib.Save.Transparency or 0.03
 local _MainFrame = nil
 
 local function AddEle(Name, Func)
-	redzlib.Elements[Name] = Func
+	veltrolib.Elements[Name] = Func
 end
 
 local function Make(Ele, Instance, props, ...)
-	local Element = redzlib.Elements[Ele](Instance, props, ...)
+	local Element = veltrolib.Elements[Ele](Instance, props, ...)
 	return Element
 end
 
@@ -2487,13 +2499,15 @@ local function MeasureWrappedTextHeight(text, textSize, font, width, lineHeightM
 	return size.Y * lineHeightMultiplier
 end
 
-local function ButtonFrame(Instance, Title, Description, HolderSize, ExtraHeight)
-	ExtraHeight = ExtraHeight or 0
-	local ForceTop = ExtraHeight > 0
+local function NeedsRichText(text)
+	return type(text) == "string" and text:find("<", 1, true) ~= nil and text:find(">", 1, true) ~= nil
+end
+
+local function ButtonFrame(Instance, Title, Description, HolderSize)
 	local H_SIMPLE = 25
 
 	local hasDesc = type(Description) == "string" and Description:gsub(" ",""):len() > 0
-	local frameH = (hasDesc and 38 or H_SIMPLE) + ExtraHeight
+	local frameH = hasDesc and 38 or H_SIMPLE
 
 	local Frame = InsertTheme(Create("TextButton", Instance, {
 		Size = UDim2.new(1, 0, 0, frameH),
@@ -2504,7 +2518,7 @@ local function ButtonFrame(Instance, Title, Description, HolderSize, ExtraHeight
 		BackgroundTransparency = 0.85,
 		Name = "Option"
 	}), "Theme")
-	Make("Corner", Frame, UDim.new(0, 6))
+	Make("Corner", Frame, UDim.new(0, 3))
 
 	local TitleL = InsertTheme(Create("TextLabel", Frame, {
 		Font = Enum.Font.GothamMedium,
@@ -2518,7 +2532,7 @@ local function ButtonFrame(Instance, Title, Description, HolderSize, ExtraHeight
 		TextXAlignment = "Left",
 		TextYAlignment = "Center",
 		Text = "",
-		RichText = true
+		RichText = false
 	}), "Text")
 
 	local DescL = InsertTheme(Create("TextLabel", Frame, {
@@ -2535,26 +2549,21 @@ local function ButtonFrame(Instance, Title, Description, HolderSize, ExtraHeight
 		TextYAlignment = "Top",
 		AutomaticSize = Enum.AutomaticSize.None,
 		Text = "",
-		RichText = true,
+		RichText = false,
 		Visible = false
 	}), "Text")
 
 	if not hasDesc then
-		if ForceTop then
-			TitleL.Position = UDim2.new(0, 10, 0, 7)
-			TitleL.AnchorPoint = Vector2.new(0, 0)
-			TitleL.TextYAlignment = Enum.TextYAlignment.Center
-		else
-			TitleL.Position = UDim2.new(0, 10, 0.5, 0)
-			TitleL.AnchorPoint = Vector2.new(0, 0.5)
-			TitleL.TextYAlignment = Enum.TextYAlignment.Center
-		end
+		TitleL.Position = UDim2.new(0, 10, 0.5, 0)
+		TitleL.AnchorPoint = Vector2.new(0, 0.5)
+		TitleL.TextYAlignment = Enum.TextYAlignment.Center
 	end
 
 	local Label = {}
 
 	function Label:SetTitle(v)
 		if type(v) == "string" and v:gsub(" ",""):len() > 0 then
+			TitleL.RichText = NeedsRichText(v)
 			TitleL.Text = v
 		end
 	end
@@ -2568,7 +2577,7 @@ local function ButtonFrame(Instance, Title, Description, HolderSize, ExtraHeight
 	local function updateFrameHeight()
 		local descH = MeasureDescHeight()
 		DescL.Size = UDim2.new(1, -20, 0, descH)
-		Frame.Size = UDim2.new(1, 0, 0, 21 + descH + 8 + ExtraHeight)
+		Frame.Size = UDim2.new(1, 0, 0, 21 + descH + 8)
 	end
 
 	function Label:SetDesc(v)
@@ -2578,6 +2587,7 @@ local function ButtonFrame(Instance, Title, Description, HolderSize, ExtraHeight
 		end
 		if type(v) == "string" and v:gsub(" ",""):len() > 0 then
 			DescL.Visible = true
+			DescL.RichText = NeedsRichText(v)
 			DescL.Text = v
 			TitleL.Position = UDim2.new(0, 10, 0, 9)
 			TitleL.AnchorPoint = Vector2.new(0, 0)
@@ -2586,14 +2596,9 @@ local function ButtonFrame(Instance, Title, Description, HolderSize, ExtraHeight
 		else
 			DescL.Visible = false
 			DescL.Text = ""
-			if ForceTop then
-				TitleL.Position = UDim2.new(0, 10, 0, 7)
-				TitleL.AnchorPoint = Vector2.new(0, 0)
-			else
-				TitleL.Position = UDim2.new(0, 10, 0.5, 0)
-				TitleL.AnchorPoint = Vector2.new(0, 0.5)
-			end
-			Frame.Size = UDim2.new(1, 0, 0, H_SIMPLE + ExtraHeight)
+			TitleL.Position = UDim2.new(0, 10, 0.5, 0)
+			TitleL.AnchorPoint = Vector2.new(0, 0.5)
+			Frame.Size = UDim2.new(1, 0, 0, H_SIMPLE)
 		end
 	end
 
@@ -2623,14 +2628,14 @@ local function GetColor(Instance)
 	return ""
 end
 
-function redzlib:GetIcon(index)
+function veltrolib:GetIcon(index)
 	if type(index) ~= "string" or #index == 0 then
 		return index
 	end
 
 	if index:find("^https?://") then
-		if redzlib.FetchHttpImage then
-			return redzlib.FetchHttpImage(index)
+		if veltrolib.FetchHttpImage then
+			return veltrolib.FetchHttpImage(index)
 		end
 		return index
 	end
@@ -2657,15 +2662,15 @@ function redzlib:GetIcon(index)
 	return firstMatch or index
 end
 
-function redzlib:SetTheme(NewTheme)
+function veltrolib:SetTheme(NewTheme)
 	if not VerifyTheme(NewTheme) then return end
 
-	redzlib.Save.Theme = NewTheme
-	SaveJson(redzlib.Save)
-	Theme = redzlib.Themes[NewTheme]
+	veltrolib.Save.Theme = NewTheme
+	SaveJson(veltrolib.Save)
+	Theme = veltrolib.Themes[NewTheme]
 
 	Connection:FireConnection("ThemeChanged", NewTheme)
-	table.foreach(redzlib.Instances, function(_,Val)
+	table.foreach(veltrolib.Instances, function(_,Val)
 		if not Val or not Val.Instance or not Val.Instance.Parent then return end
 		local inst = Val.Instance
 		if Val.Type == "Gradient" then
@@ -2709,31 +2714,36 @@ function redzlib:SetTheme(NewTheme)
 	end)
 end
 
-function redzlib:SetTransparency(value)
+function veltrolib:SetTransparency(value)
 	value = math.clamp(tonumber(value) or 0, 0, 0.95)
 	CurrentTransparency = value
-	redzlib.Save.Transparency = value
-	SaveJson(redzlib.Save)
+	veltrolib.Save.Transparency = value
+	SaveJson(veltrolib.Save)
 	if _MainFrame then
-		_MainFrame.BackgroundTransparency = value
+		_MainFrame.Transparency = value
 	end
-	table.foreach(redzlib.Instances, function(_,Val)
-		if not Val or not Val.Instance or not Val.Instance.Parent then return end
-		if Val.Type == "SectionFrame" then
-			Val.Instance.BackgroundTransparency = math.clamp(value + 0.35, 0, 0.95)
-		elseif Val.Type == "Frame" then
-			Val.Instance.BackgroundTransparency = math.clamp(value + 0.55, 0, 0.95)
-		end
-	end)
 end
 
 
-function redzlib:SetScale(NewScale)
-	NewScale = ViewportSize.Y / math.clamp(NewScale, 300, 2000)
-	UIScale, ScreenGui.Scale.Scale = NewScale, NewScale
+function veltrolib:SetScale(NewScale)
+	BaseScale = ViewportSize.Y / math.clamp(NewScale, 300, 2000)
+	UIScale = BaseScale
+	ScreenGui.Scale.Scale = UIScale
 end
 
-function redzlib:MakeWindow(Configs)
+function veltrolib:SetBackgroundImage(raw)
+	local id = tostring(raw or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	if id ~= "" then
+		id = veltrolib:GetIcon(id)
+	end
+	if _MainFrame then
+		_MainFrame.Image = id
+	end
+	veltrolib.Save.MainImage = id
+	SaveJson(veltrolib.Save)
+end
+
+function veltrolib:MakeWindow(Configs)
 	local WTitle = Configs[1] or Configs.Name or Configs.Title or "smooth library"
 	local WMiniText = Configs[2] or Configs.SubTitle or "modified - ChDrago"
 
@@ -2743,7 +2753,7 @@ function redzlib:MakeWindow(Configs)
 		if not SaveFolder then return false end
 		if not makefolder or not isfolder or not writefile then return false end
 		local PlayerName = Player.Name
-		local Root = "Smoothlibelerium"
+		local Root = "Veltro-Lib"
 		local GameFolder = Root .. "/" .. tostring(SaveFolder)
 		if not isfolder(Root) then makefolder(Root) end
 		if not isfolder(GameFolder) then makefolder(GameFolder) end
@@ -2766,22 +2776,37 @@ function redzlib:MakeWindow(Configs)
 		end
 	end;LoadFile()
 
-	local UISizeX, UISizeY = unpack(redzlib.Save.UISize)
+	local UISizeX, UISizeY = unpack(veltrolib.Save.UISize)
 	local MainFrame = InsertTheme(Create("ImageButton", ScreenGui, {
 		Size = UDim2.fromOffset(UISizeX, UISizeY),
 		Position = UDim2.new(0.5, -UISizeX/2, 0.5, -UISizeY/2),
-		BackgroundTransparency = CurrentTransparency,
-		ScaleType = Enum.ScaleType.Stretch,
-		ClipsDescendants = true,
+		Transparency = CurrentTransparency,
+		ScaleType = Enum.ScaleType.Crop,
+		Image = veltrolib.Save.MainImage or "",
 		Name = "Hub"
 	}), "Main")
 
 	_MainFrame = MainFrame
 
+	local NotificationHolder = Create("Frame", ScreenGui, {
+		Size = UDim2.new(0, 320, 1, -20),
+		Position = UDim2.new(1, -12, 1, -12),
+		AnchorPoint = Vector2.new(1, 1),
+		BackgroundTransparency = 1,
+		Name = "NotificationHolder"
+	})
+	Create("UIListLayout", NotificationHolder, {
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 8),
+		VerticalAlignment = Enum.VerticalAlignment.Bottom,
+		HorizontalAlignment = Enum.HorizontalAlignment.Right
+	})
+	local NotificationCount = 0
+
 	Make("Gradient", MainFrame, { Rotation = 45 })
 	MakeDrag(MainFrame)
 
-	local MainCorner = Make("Corner", MainFrame)
+	local MainCorner = Make("Corner", MainFrame, UDim.new(0, 7))
 
 	local MainStroke = InsertTheme(Create("UIStroke", MainFrame, {
 		Color = BrightenColor(Theme["Color Stroke"], 55),
@@ -2839,46 +2864,58 @@ function redzlib:MakeWindow(Configs)
 			FillDirection = Enum.FillDirection.Horizontal,
 			HorizontalAlignment = Enum.HorizontalAlignment.Left,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
-			Padding = UDim.new(0, 7),
+			Padding = UDim.new(0, 5),
 			SortOrder = Enum.SortOrder.LayoutOrder
 		})
 	})
 
 	local MainScroll = InsertTheme(Create("ScrollingFrame", Components, {
-		Size = UDim2.new(1, 0, 0, 31),
-		Position = UDim2.new(0, 0, 0, TopBar.Size.Y.Offset),
+		Size = UDim2.new(0, veltrolib.Save.TabSize, 1, -TopBar.Size.Y.Offset),
 		ScrollBarImageColor3 = Theme["Color Theme"],
-		ScrollBarThickness = 0,
+		Position = UDim2.new(0, 0, 1, 0),
+		AnchorPoint = Vector2.new(0, 1),
+		ScrollBarThickness = 1.5,
 		BackgroundTransparency = 1,
 		ScrollBarImageTransparency = 1,
 		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = "X",
-		ScrollingDirection = "X",
+		AutomaticCanvasSize = "Y",
+		ScrollingDirection = "Y",
 		BorderSizePixel = 0,
 		Name = "Tab Scroll"
 	}, {
 		Create("UIPadding", {
-			PaddingLeft = UDim.new(0, 6),
+			PaddingLeft = UDim.new(0, 5),
 			PaddingRight = UDim.new(0, 6),
-			PaddingTop = UDim.new(0, 4),
-			PaddingBottom = UDim.new(0, 4)
+			PaddingTop = UDim.new(0, 5),
+			PaddingBottom = UDim.new(0, 10)
 		}),
-		Create("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			HorizontalAlignment = Enum.HorizontalAlignment.Left,
-			VerticalAlignment = Enum.VerticalAlignment.Center,
-			Padding = UDim.new(0, 5)
-		})
+		Create("UIListLayout", { Padding = UDim.new(0, 5) })
 	}), "ScrollBar")
 
 	local Containers = Create("Frame", Components, {
-		Size = UDim2.new(1, 0, 1, -TopBar.Size.Y.Offset - MainScroll.Size.Y.Offset),
+		Size = UDim2.new(1, -MainScroll.Size.X.Offset, 1, -TopBar.Size.Y.Offset),
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, 0, 1, 0),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 		Name = "Containers"
 	})
+
+	local PAGE_TITLE_GAP = 5
+	local PAGE_TITLE_HEIGHT = 23
+	local PAGE_TITLE_RESERVED = PAGE_TITLE_GAP + PAGE_TITLE_HEIGHT
+
+	local PageTitleLabel = InsertTheme(Create("TextLabel", Containers, {
+		Size = UDim2.new(1, -5, 0, PAGE_TITLE_HEIGHT),
+		Position = UDim2.new(0, 0, 0, PAGE_TITLE_GAP),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		Text = "",
+		TextColor3 = Theme["Color Text"],
+		TextSize = 17,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Name = "PageTitle"
+	}), "Text")
 
 	local TopBarDivider = Create("Frame", Components, {
 		Size = UDim2.new(0, 0, 0, 0),
@@ -2900,21 +2937,47 @@ function redzlib:MakeWindow(Configs)
 		BackgroundTransparency = 1,
 		Name = "Control Hub Size"
 	}))
+	local ControlSize2 = MakeDrag(Create("ImageButton", MainFrame, {
+		Size = UDim2.new(0, 20, 1, -30),
+		Position = UDim2.new(0, MainScroll.Size.X.Offset, 1, 0),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Active = true,
+		BackgroundTransparency = 1,
+		Name = "Control Tab Size"
+	}))
+
+	local SIDEBAR_WIDE = 135
+	local SIDEBAR_NARROW = 45
+	local SIDEBAR_SNAP_POINT = (SIDEBAR_WIDE + SIDEBAR_NARROW) / 2
 
 	local function ControlSize()
-		local Pos1 = ControlSize1.Position
+		local Pos1, Pos2 = ControlSize1.Position, ControlSize2.Position
 		ControlSize1.Position = UDim2.fromOffset(math.clamp(Pos1.X.Offset, 430, 1000), math.clamp(Pos1.Y.Offset, 200, 500))
-		Containers.Size = UDim2.new(1, 0, 1, -TopBar.Size.Y.Offset - MainScroll.Size.Y.Offset)
+
+		local RawWidth = math.clamp(Pos2.X.Offset, SIDEBAR_NARROW, SIDEBAR_WIDE)
+		local SnappedWidth = RawWidth < SIDEBAR_SNAP_POINT and SIDEBAR_NARROW or SIDEBAR_WIDE
+		ControlSize2.Position = UDim2.new(0, SnappedWidth, 1, 0)
+
+		MainScroll.Size = UDim2.new(0, SnappedWidth, 1, -TopBar.Size.Y.Offset)
+		Containers.Size = UDim2.new(1, -MainScroll.Size.X.Offset, 1, -TopBar.Size.Y.Offset)
 		MainFrame.Size = ControlSize1.Position
-		SideDivider.Position = UDim2.new(0, 0, 0, TopBar.Size.Y.Offset + MainScroll.Size.Y.Offset)
+		SideDivider.Position = UDim2.new(0, MainScroll.Size.X.Offset, 0, TopBar.Size.Y.Offset)
+
+		local IconOnly = SnappedWidth == SIDEBAR_NARROW
+		for _, T in ipairs(veltrolib.Tabs) do
+			if T.LabelTitle then
+				T.LabelTitle.Visible = not IconOnly
+			end
+		end
 	end
 
 	ControlSize1:GetPropertyChangedSignal("Position"):Connect(ControlSize)
+	ControlSize2:GetPropertyChangedSignal("Position"):Connect(ControlSize)
 
 	ConnectSave(ControlSize1, function()
 		if not Minimized then
-			redzlib.Save.UISize = {MainFrame.Size.X.Offset, MainFrame.Size.Y.Offset}
-			SaveJson(redzlib.Save)
+			veltrolib.Save.UISize = {MainFrame.Size.X.Offset, MainFrame.Size.Y.Offset}
+			SaveJson(veltrolib.Save)
 		end
 	end)
 
@@ -2959,12 +3022,14 @@ function redzlib:MakeWindow(Configs)
 			MinimizeButton.Image = MinimizeBtnCustomImage or "rbxassetid://10734896206"
 			CreateTween({MainFrame, "Size", SaveSize, 0.25, true})
 			ControlSize1.Visible = true
+			ControlSize2.Visible = true
 			TopBarDivider.Visible = true
 			Minimized = false
 		else
 			MinimizeButton.Image = MinimizeBtnCustomImage or "rbxassetid://10734924532"
 			SaveSize = MainFrame.Size
 			ControlSize1.Visible = false
+			ControlSize2.Visible = false
 			TopBarDivider.Visible = false
 			CreateTween({MainFrame, "Size", UDim2.fromOffset(MainFrame.Size.X.Offset, 28), 0.25, true})
 			Minimized = true
@@ -2973,6 +3038,28 @@ function redzlib:MakeWindow(Configs)
 	end
 	function Window:Minimize()
 		MainFrame.Visible = not MainFrame.Visible
+	end
+
+	function Window:NewMinimizer(Configs)
+		local KeyCode = (type(Configs) == "table" and (Configs[1] or Configs.KeyCode)) or Configs
+		if typeof(KeyCode) ~= "EnumItem" then
+			error(("\"Window.NewMinimizer.KeyCode\". 'KeyCode' expected, got %s"):format(typeof(KeyCode)), 2)
+		end
+
+		local Minimizer = { KeyCode = KeyCode }
+
+		local Connection = UserInputService.InputBegan:Connect(function(Input, GameProcessed)
+			if GameProcessed then return end
+			if Input.KeyCode == Minimizer.KeyCode then
+				Window:MinimizeBtn()
+			end
+		end)
+
+		function Minimizer:Destroy()
+			Connection:Disconnect()
+		end
+
+		return Minimizer
 	end
 	function Window:AddMinimizeButton(Cfg)
 		Cfg = Cfg or {}
@@ -2983,10 +3070,10 @@ function redzlib:MakeWindow(Configs)
 		local BtnTrans  = Cfg.Transparency ~= nil and Cfg.Transparency or 0
 		local BtnImage  = Cfg.Icon or Cfg.Image or "rbxassetid://10734895698"
 
-		BtnImage = redzlib:GetIcon(tostring(BtnImage))
+		BtnImage = veltrolib:GetIcon(tostring(BtnImage))
 
-		if not redzlib.Save.MinimizeButtons then redzlib.Save.MinimizeButtons = {} end
-		local Saved = redzlib.Save.MinimizeButtons[BtnId] or {}
+		if not veltrolib.Save.MinimizeButtons then veltrolib.Save.MinimizeButtons = {} end
+		local Saved = veltrolib.Save.MinimizeButtons[BtnId] or {}
 		if Saved.posX and Saved.posY then
 			BtnPos = UDim2.fromOffset(Saved.posX, Saved.posY)
 		end
@@ -3021,10 +3108,10 @@ function redzlib:MakeWindow(Configs)
 			task.delay(0.3, function()
 				savePosDebounce = false
 				local p = Button.Position
-				redzlib.Save.MinimizeButtons[BtnId] = redzlib.Save.MinimizeButtons[BtnId] or {}
-				redzlib.Save.MinimizeButtons[BtnId].posX = p.X.Offset
-				redzlib.Save.MinimizeButtons[BtnId].posY = p.Y.Offset
-				SaveJson(redzlib.Save)
+				veltrolib.Save.MinimizeButtons[BtnId] = veltrolib.Save.MinimizeButtons[BtnId] or {}
+				veltrolib.Save.MinimizeButtons[BtnId].posX = p.X.Offset
+				veltrolib.Save.MinimizeButtons[BtnId].posY = p.Y.Offset
+				SaveJson(veltrolib.Save)
 			end)
 		end)
 
@@ -3164,7 +3251,7 @@ function redzlib:MakeWindow(Configs)
 			Position = UDim2.fromOffset(12, 44),
 			BackgroundTransparency = 1,
 			TextWrapped = true,
-			RichText = true
+			RichText = NeedsRichText(DText)
 		}), "DarkText")
 
 		local ContentY = 44
@@ -3172,7 +3259,7 @@ function redzlib:MakeWindow(Configs)
 		if DType == "theme" then
 			ContentY = 95
 			local themeNames = {}
-			for k in pairs(redzlib.Themes) do table.insert(themeNames, k) end
+			for k in pairs(veltrolib.Themes) do table.insert(themeNames, k) end
 			table.sort(themeNames)
 
 			InsertTheme(Create("TextLabel", Frame, {
@@ -3206,7 +3293,7 @@ function redzlib:MakeWindow(Configs)
 			}), "ScrollBar")
 
 			for _, tname in ipairs(themeNames) do
-				local isActive = tname == redzlib.Save.Theme
+				local isActive = tname == veltrolib.Save.Theme
 				local TBtn = InsertTheme(Create("TextButton", ThemeScroll, {
 					Size = UDim2.fromOffset(76, 22),
 					BackgroundColor3 = Theme["Color Theme"],
@@ -3220,7 +3307,7 @@ function redzlib:MakeWindow(Configs)
 				}), "Theme")
 				Make("Corner", TBtn, UDim.new(0, 4))
 				TBtn.Activated:Connect(function()
-					redzlib:SetTheme(tname)
+					veltrolib:SetTheme(tname)
 					for _, ch in ipairs(ThemeScroll:GetChildren()) do
 						if ch:IsA("TextButton") then
 							ch.BackgroundTransparency = ch.Name == tname and 0.6 or 0.85
@@ -3371,23 +3458,20 @@ function redzlib:MakeWindow(Configs)
 				if MinimizeButton then
 					MinimizeButton.Image = id
 				end
-				if redzlib.Save.MinimizeButtons then
-					for _, btn in pairs(redzlib.Save.MinimizeButtons) do
+				if veltrolib.Save.MinimizeButtons then
+					for _, btn in pairs(veltrolib.Save.MinimizeButtons) do
 						btn.image = id
 					end
-					SaveJson(redzlib.Save)
+					SaveJson(veltrolib.Save)
 				end
 			end
 
 			local function ApplyMain(raw)
-				local id = NormalizeImageId(raw)
+				local id = veltrolib:GetIcon(NormalizeImageId(raw))
 				if id == "" then return end
 				Preview.Image = id
 				Preview.Visible = true
-				if MainFrame then
-					MainFrame.Image = id
-					MainFrame.ImageTransparency = 0.05
-				end
+				veltrolib:SetBackgroundImage(id)
 			end
 
 			ImgInput.FocusLost:Connect(function() ApplyBtn(ImgInput.Text) end)
@@ -3456,9 +3540,9 @@ function redzlib:MakeWindow(Configs)
 	end
 	function Window:SelectTab(TabSelect)
 		if type(TabSelect) == "number" then
-			redzlib.Tabs[TabSelect].func:Enable()
+			veltrolib.Tabs[TabSelect].func:Enable()
 		else
-			for _,Tab in pairs(redzlib.Tabs) do
+			for _,Tab in pairs(veltrolib.Tabs) do
 				if Tab.Cont == TabSelect.Cont then
 					Tab.func:Enable()
 				end
@@ -3467,11 +3551,161 @@ function redzlib:MakeWindow(Configs)
 	end
 
 	function Window:SetTransparency(value)
-		redzlib:SetTransparency(value)
+		veltrolib:SetTransparency(value)
 	end
 
 	function Window:SetTheme(name)
-		redzlib:SetTheme(name)
+		veltrolib:SetTheme(name)
+	end
+
+	function Window:SetBackgroundImage(value)
+		veltrolib:SetBackgroundImage(value)
+	end
+
+	function Window:Notify(Configs)
+		Configs = Configs or {}
+		local NTitle = Configs.Title or Configs.Name or Configs[1] or "Notification"
+		local NText  = Configs.Content or Configs.Text or Configs.Desc or Configs[2] or ""
+		local NImage = Configs.Image or Configs.Icon
+		if NImage then NImage = veltrolib:GetIcon(tostring(NImage)); if NImage == "" then NImage = nil end end
+
+		local Duration = tonumber(Configs.Duration) or 5
+		local Callback = Funcs:GetCallback(Configs, 3)
+
+		NotificationCount = NotificationCount + 1
+		local Notification = {}
+		local Closed = false
+		local Paused = false
+
+		local Card = Create("Frame", NotificationHolder, {
+			Size = UDim2.new(0.85, 0, 0, 60),
+			BackgroundTransparency = 1,
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = NotificationCount,
+			Name = "Notification"
+		})
+
+		local Scale = Create("UIScale", Card, { Scale = 1 })
+
+		local Button = InsertTheme(Create("TextButton", Card, {
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Size = UDim2.fromScale(1, 1),
+			Position = UDim2.fromScale(3, 0),
+			AutoButtonColor = false,
+			Text = "",
+			BackgroundColor3 = Theme["Color Theme"],
+			BackgroundTransparency = 0.1,
+			Name = "Card"
+		}), "Theme")
+		Make("Corner", Button, UDim.new(0, 9))
+		Make("Gradient", Button, { Rotation = 45 })
+
+		local Holder = Create("Frame", Button, {
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			Name = "Holder"
+		}, {
+			Create("UIListLayout", {
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				Padding = UDim.new(0, 4)
+			}),
+			Create("UIPadding", {
+				PaddingTop = UDim.new(0, 8),
+				PaddingBottom = UDim.new(0, 8),
+				PaddingLeft = UDim.new(0, NImage and 40 or 15),
+				PaddingRight = UDim.new(0, 12)
+			})
+		})
+
+		local TitleLabel = InsertTheme(Create("TextLabel", Holder, {
+			Size = UDim2.new(1, 0, 0, 20),
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Bottom,
+			BackgroundTransparency = 1,
+			TextSize = 14,
+			Font = Enum.Font.GothamBold,
+			TextColor3 = Theme["Color Text"],
+			RichText = NeedsRichText(NTitle),
+			Text = NTitle,
+			Name = "Title"
+		}), "Text")
+
+		local BodyLabel = InsertTheme(Create("TextLabel", Holder, {
+			Size = UDim2.new(1, 0, 0, 20),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			TextWrapped = true,
+			TextSize = 12,
+			Font = Enum.Font.Gotham,
+			TextColor3 = Theme["Color Dark Text"],
+			RichText = NeedsRichText(NText),
+			Text = NText,
+			Name = "Body"
+		}), "DarkText")
+
+		if NImage then
+			InsertTheme(Create("ImageLabel", Button, {
+				Size = UDim2.fromOffset(24, 24),
+				Position = UDim2.new(0, 8, 0.5, 0),
+				AnchorPoint = Vector2.new(0, 0.5),
+				BackgroundTransparency = 1,
+				ImageColor3 = Color3.new(1, 1, 1),
+				Image = NImage,
+				Name = "Icon"
+			}), "Text")
+		end
+
+		local CountdownLabel = InsertTheme(Create("TextLabel", Button, {
+			Size = UDim2.new(0, 40, 0, 16),
+			Position = UDim2.new(1, -10, 0, 8),
+			AnchorPoint = Vector2.new(1, 0),
+			BackgroundTransparency = 1,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			TextSize = 10,
+			Font = Enum.Font.Gotham,
+			TextColor3 = Theme["Color Dark Text"],
+			Text = "",
+			Name = "Countdown"
+		}), "DarkText")
+
+		function Notification:Close()
+			if Closed then return end
+			Closed = true
+			local Tween = CreateTween({Button, "Position", UDim2.fromScale(3, 0), 0.8})
+			Tween.Completed:Wait()
+			Card:Destroy()
+			Funcs:FireCallback(Callback)
+		end
+
+		CreateTween({Button, "Position", UDim2.fromScale(0, 0), 0.35})
+
+		Button.MouseButton1Down:Connect(function()
+			Paused = true
+			CreateTween({Scale, "Scale", 1.22, 0.35})
+		end)
+		Button.MouseLeave:Connect(function()
+			Paused = false
+			CreateTween({Scale, "Scale", 1, 0.35})
+		end)
+
+		task.spawn(function()
+			local Remaining = Duration
+			while Remaining > 0 and not Closed do
+				CountdownLabel.Text = tostring(math.ceil(Remaining))
+				local dt = task.wait()
+				if not Paused then
+					Remaining -= dt
+				end
+			end
+			Notification:Close()
+		end)
+
+		return Notification
 	end
 
 	local ContainerList = {}
@@ -3564,14 +3798,12 @@ function redzlib:MakeWindow(Configs)
 		if type(paste) == "table" then Configs = paste end
 		local TName = Configs[1] or Configs.Title or "Tab!"
 		local TIcon = Configs[2] or Configs.Icon or Configs.Image or ""
-		TIcon = redzlib:GetIcon(tostring(TIcon))
+		TIcon = veltrolib:GetIcon(tostring(TIcon))
 		if TIcon == "" then TIcon = false end
 
-		local iconOffset = TIcon and 29 or 12
-		local TabWidth = iconOffset + TextService:GetTextSize(TName, 10, Enum.Font.GothamBold, Vector2.new(9999, 20)).X + 14
-
+		local TabHeight = 23
 		local TabSelect = InsertTheme(Create("TextButton", MainScroll, {
-			Size = UDim2.new(0, TabWidth, 0, 23),
+			Size = UDim2.new(1, 0, 0, TabHeight),
 			BackgroundTransparency = 1,
 			BackgroundColor3 = Theme["Color Theme"],
 			Text = "",
@@ -3580,6 +3812,7 @@ function redzlib:MakeWindow(Configs)
 		}), "TabBG")
 		Make("Corner", TabSelect, UDim.new(0, 3))
 
+		local iconOffset = TIcon and 31 or 14
 		local LabelTitle = InsertTheme(Create("TextLabel", TabSelect, {
 			Size = UDim2.new(1, -iconOffset - 8, 1),
 			Position = UDim2.fromOffset(iconOffset, 0),
@@ -3602,13 +3835,24 @@ function redzlib:MakeWindow(Configs)
 			ImageTransparency = 0
 		}), "Text")
 
+		local Selected = InsertTheme(Create("Frame", TabSelect, {
+			Size = FirstTab and UDim2.new(0, 3, 0, 0) or UDim2.new(0, 3, 0.6, 0),
+			Position = UDim2.new(0, 0, 0.5),
+			AnchorPoint = Vector2.new(0, 0.5),
+			BackgroundColor3 = Theme["Color Theme"],
+			BackgroundTransparency = FirstTab and 1 or 0
+		}), "Theme")
+		Make("Corner", Selected, UDim.new(0, 4))
+
+
+
 		local Container = InsertTheme(Create("ScrollingFrame", {
-			Size = UDim2.new(1, 0, 1, 0),
+			Size = UDim2.new(1, 0, 1, -PAGE_TITLE_RESERVED),
 			Position = UDim2.new(0, 0, 1),
 			AnchorPoint = Vector2.new(0, 1),
 			ScrollBarThickness = 1.5,
 			BackgroundTransparency = 1,
-			ScrollBarImageTransparency = 0.2,
+			ScrollBarImageTransparency = 1,
 			ScrollBarImageColor3 = Theme["Color Theme"],
 			AutomaticCanvasSize = "Y",
 			ScrollingDirection = "Y",
@@ -3617,39 +3861,41 @@ function redzlib:MakeWindow(Configs)
 			Name = ("Container %i [ %s ]"):format(#ContainerList + 1, TName)
 		}, {
 			Create("UIPadding", {
-				PaddingLeft = UDim.new(0, 6),
-				PaddingRight = UDim.new(0, 6),
-				PaddingTop = UDim.new(0, 6),
+				PaddingLeft = UDim.new(0, 0),
+				PaddingRight = UDim.new(0, 5),
+				PaddingTop = UDim.new(0, 5),
 				PaddingBottom = UDim.new(0, 6)
 			}),
 			Create("UIListLayout", { Padding = UDim.new(0, 5) })
 		}), "ScrollBar")
 
 		table.insert(ContainerList, Container)
-		if not FirstTab then Container.Parent = Containers end
-
-		local LeftColumn, RightColumn
+		if not FirstTab then
+			Container.Parent = Containers
+			PageTitleLabel.Text = TName
+		end
 
 		local function Tabs()
 			if Container.Parent then return end
-			for _, Tab in ipairs(redzlib.Tabs) do
+			for _, Tab in ipairs(veltrolib.Tabs) do
 				if Tab.Cont ~= Container then
 					Tab.func:Disable()
 				end
 			end
 			for _, Frame in ipairs(ContainerList) do
-				if Frame:IsA("ScrollingFrame") and Frame ~= Container and Frame ~= LeftColumn and Frame ~= RightColumn then
+				if Frame:IsA("ScrollingFrame") and Frame ~= Container then
 					Frame.Parent = nil
 				end
 			end
-			Container.Size = UDim2.new(1, 0, 1, 0)
+			Container.Size = UDim2.new(1, 0, 1, -PAGE_TITLE_RESERVED)
 			Container.Parent = Containers
-			if LeftColumn then LeftColumn.Parent = Containers end
-			if RightColumn then RightColumn.Parent = Containers end
+			PageTitleLabel.Text = TName
 			TabSelect.BackgroundTransparency = 0.85
 			TabSelect.BackgroundColor3 = Theme["Color Theme"]
 			CreateTween({LabelTitle, "TextTransparency", 0, 0.25})
 			CreateTween({LabelIcon, "ImageTransparency", 0, 0.25})
+			CreateTween({Selected, "Size", UDim2.new(0, 3, 0.6, 0), 0.25})
+			CreateTween({Selected, "BackgroundTransparency", 0, 0.25})
 		end
 		TabSelect.Activated:Connect(Tabs)
 
@@ -3662,37 +3908,30 @@ function redzlib:MakeWindow(Configs)
 
 		FirstTab = true
 		local Tab = {}
-		table.insert(redzlib.Tabs, {TabInfo = {Name = TName, Icon = TIcon}, func = Tab, Cont = Container})
+		table.insert(veltrolib.Tabs, {TabInfo = {Name = TName, Icon = TIcon}, func = Tab, Cont = Container, Button = TabSelect, LabelTitle = LabelTitle, LabelIcon = LabelIcon})
 		Tab.Cont = Container
 
 		function Tab:Disable()
 			Container.Parent = nil
-			if LeftColumn then LeftColumn.Parent = nil end
-			if RightColumn then RightColumn.Parent = nil end
 			TabSelect.BackgroundTransparency = 1
 			CreateTween({LabelTitle, "TextTransparency", 0, 0.35})
 			CreateTween({LabelIcon, "ImageTransparency", 0, 0.35})
+			CreateTween({Selected, "Size", UDim2.new(0, 3, 0, 0), 0.35})
+			CreateTween({Selected, "BackgroundTransparency", 1, 0.35})
 		end
 		function Tab:Enable() Tabs() end
 		function Tab:Visible(Bool)
 			Funcs:ToggleVisible(TabSelect, Bool)
 			Funcs:ToggleParent(Container, Bool, Containers)
-			if LeftColumn then Funcs:ToggleParent(LeftColumn, Bool, Containers) end
-			if RightColumn then Funcs:ToggleParent(RightColumn, Bool, Containers) end
 		end
-		function Tab:Destroy()
-			TabSelect:Destroy()
-			Container:Destroy()
-			if LeftColumn then LeftColumn:Destroy() end
-			if RightColumn then RightColumn:Destroy() end
-		end
+		function Tab:Destroy() TabSelect:Destroy(); Container:Destroy() end
 
 		function Tab:AddDivider(Configs)
 			local DText = type(Configs) == "string" and Configs
 				or (type(Configs) == "table" and (Configs[1] or Configs.Text or Configs.Title or Configs.Name))
 				or nil
 			local DIcon = type(Configs) == "table" and (Configs.Icon or Configs.Image) or nil
-			if DIcon then DIcon = redzlib:GetIcon(tostring(DIcon)); if DIcon == "" then DIcon = nil end end
+			if DIcon then DIcon = veltrolib:GetIcon(tostring(DIcon)); if DIcon == "" then DIcon = nil end end
 
 			local DividerFrame = Create("Frame", Container, {
 				Size = UDim2.new(1, 0, 0, DText and 20 or 10),
@@ -3726,12 +3965,14 @@ function redzlib:MakeWindow(Configs)
 					Name             = "DividerLabel"
 				}), "Text")
 			else
-				InsertTheme(Create("Frame", DividerFrame, {
-					Size             = UDim2.new(1, 0, 0, 1),
+				local DividerLine = InsertTheme(Create("Frame", DividerFrame, {
+					Size             = UDim2.new(1, 0, 0, 6),
 					Position         = UDim2.new(0, 0, 0.5, 0),
 					AnchorPoint      = Vector2.new(0, 0.5),
-					BackgroundColor3 = Theme["Color Stroke"]
-				}), "Stroke")
+					BackgroundColor3 = Theme["Color Theme"],
+					BackgroundTransparency = 0.85
+				}), "Theme")
+				Make("Corner", DividerLine, UDim.new(0.2, 0))
 			end
 
 			local Divider = {}
@@ -3748,7 +3989,7 @@ function redzlib:MakeWindow(Configs)
 			local SectionName = Configs[1] or Configs.Name or Configs.Title or Configs.Section or "Section"
 			local StartOpen   = Configs[2] or Configs.Open or Configs.Default or false
 			local SIcon = Configs.Icon or Configs.Image or nil
-			if SIcon then SIcon = redzlib:GetIcon(tostring(SIcon)); if SIcon == "" then SIcon = nil end end
+			if SIcon then SIcon = veltrolib:GetIcon(tostring(SIcon)); if SIcon == "" then SIcon = nil end end
 
 			local SectionWrapper = Create("Frame", Container, {
 				Size             = UDim2.new(1, 0, 0, 23),
@@ -3796,14 +4037,14 @@ function redzlib:MakeWindow(Configs)
 
 			local ArrowLabel = InsertTheme(Create("ImageLabel", HeaderBtn, {
 				Image            = "rbxassetid://10709791437",
-				ImageColor3      = Theme["Color Dark Text"],
+				ImageColor3      = Theme["Color Text"],
 				Size             = UDim2.new(0, 16, 0, 16),
 				Position         = UDim2.new(1, -5, 0.5, 0),
 				AnchorPoint      = Vector2.new(1, 0.5),
 				BackgroundTransparency = 1,
 				Rotation         = 0,
 				Name             = "ArrowLabel"
-			}), "DarkText")
+			}), "Text")
 
 			local BottomLine = InsertTheme(Create("Frame", SectionWrapper, {
 				Size             = UDim2.new(1, 0, 0, 2),
@@ -3921,7 +4162,7 @@ function redzlib:MakeWindow(Configs)
 			end
 
 			local Section = {}
-			table.insert(redzlib.Options, { type = "Section", Name = SectionName, func = Section })
+			table.insert(veltrolib.Options, { type = "Section", Name = SectionName, func = Section })
 
 			function Section:Set(New)
 				if New then HeaderLabel.Text = GetStr(New) end
@@ -3993,115 +4234,145 @@ function redzlib:MakeWindow(Configs)
 			local PName = Configs[1] or Configs.Title or "Paragraph"
 			local Paragraph = {}
 
-			local isMulti = false
 			local multiLines = {}
-
-			if type(Configs.Text) == "table" then
-				isMulti = true
-				for _, v in ipairs(Configs.Text) do
-					table.insert(multiLines, tostring(v))
-				end
-			elseif type(Configs.Text) ~= "string" then
-				local i = 1
-				while Configs["Text"..i] do
-					table.insert(multiLines, tostring(Configs["Text"..i]))
-					i = i + 1
-				end
-				if #multiLines > 0 then isMulti = true end
+			local i = 1
+			while Configs["Text"..i] do
+				table.insert(multiLines, tostring(Configs["Text"..i]))
+				i = i + 1
 			end
 
-			if isMulti and #multiLines > 0 then
-				local outerFrame = InsertTheme(Create("TextButton", Container, {
-					Size = UDim2.new(1, 0, 0, 25),
-					AutomaticSize = Enum.AutomaticSize.None,
-					Text = "",
-					AutoButtonColor = false,
-					BackgroundColor3 = Theme["Color Theme"],
-					BackgroundTransparency = 0.85,
-					Name = "Option"
-				}), "Theme")
-				Make("Corner", outerFrame, UDim.new(0, 6))
+			local outerFrame = InsertTheme(Create("TextButton", Container, {
+				Size = UDim2.new(1, 0, 0, 25),
+				AutomaticSize = Enum.AutomaticSize.None,
+				Text = "",
+				AutoButtonColor = false,
+				BackgroundColor3 = Theme["Color Theme"],
+				BackgroundTransparency = 0.85,
+				Name = "Option"
+			}), "Theme")
+			Make("Corner", outerFrame, UDim.new(0, 3))
 
-				local innerLayout = Create("Frame", outerFrame, {
-					Size = UDim2.new(1, -20, 0, 0),
-					Position = UDim2.new(0, 10, 0, 7),
-					BackgroundTransparency = 1,
-					AutomaticSize = Enum.AutomaticSize.None,
-					Name = "InnerLayout"
-				})
-				Create("UIListLayout", innerLayout, {
-					SortOrder = Enum.SortOrder.LayoutOrder,
-					Padding = UDim.new(0, 2)
-				})
+			local TITLE_HEIGHT = 14
+			local LINE_HEIGHT = 14
+			local LINE_PADDING = 2
+			local TOP_PADDING = 7
+			local BOTTOM_PADDING = 7
 
-				InsertTheme(Create("TextLabel", innerLayout, {
-					Size = UDim2.new(1, 0, 0, 14),
+			local innerLayout = Create("Frame", outerFrame, {
+				Size = UDim2.new(1, -20, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.None,
+				Position = UDim2.new(0, 10, 0, TOP_PADDING),
+				BackgroundTransparency = 1,
+				Name = "InnerLayout"
+			})
+			Create("UIListLayout", innerLayout, {
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				Padding = UDim.new(0, LINE_PADDING)
+			})
+
+			local TitleLabel = InsertTheme(Create("TextLabel", innerLayout, {
+				Size = UDim2.new(1, 0, 0, TITLE_HEIGHT),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamMedium,
+				TextColor3 = Theme["Color Text"],
+				TextSize = 10,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				RichText = NeedsRichText(PName),
+				Text = PName,
+				LayoutOrder = 0,
+				Name = "Title"
+			}), "Text")
+
+			local lineLabels = {}
+			for idx, lineText in ipairs(multiLines) do
+				local lbl = InsertTheme(Create("TextLabel", innerLayout, {
+					Size = UDim2.new(1, 0, 0, LINE_HEIGHT),
 					BackgroundTransparency = 1,
 					Font = Enum.Font.GothamMedium,
 					TextColor3 = Theme["Color Text"],
-					TextSize = 10,
+					TextSize = 9.5,
 					TextXAlignment = Enum.TextXAlignment.Left,
-					RichText = true,
-					Text = PName,
-					LayoutOrder = 0,
-					Name = "Title"
+					TextTruncate = Enum.TextTruncate.AtEnd,
+					RichText = NeedsRichText(lineText),
+					Text = lineText,
+					LayoutOrder = idx,
+					Name = "Line"..idx
 				}), "Text")
-
-				local lineLabels = {}
-				for idx, lineText in ipairs(multiLines) do
-					local lbl = InsertTheme(Create("TextLabel", innerLayout, {
-						Size = UDim2.new(1, 0, 0, 0),
-						BackgroundTransparency = 1,
-						Font = Enum.Font.Gotham,
-						TextColor3 = Theme["Color Text"],
-						TextSize = 9,
-						TextXAlignment = Enum.TextXAlignment.Left,
-						TextWrapped = true,
-						RichText = true,
-						Text = lineText,
-						LayoutOrder = idx,
-						Name = "Line"..idx
-					}), "Text")
-					table.insert(lineLabels, lbl)
-				end
-
-				local function RecalcParagraph()
-					local width = (outerFrame.AbsoluteSize.X - 20) / UIScale
-
-					local total = 14 + 2
-					for _, lbl in ipairs(lineLabels) do
-						local h = MeasureWrappedTextHeight(lbl.Text, lbl.TextSize, lbl.Font, width, lbl.LineHeight)
-						lbl.Size = UDim2.new(1, 0, 0, h)
-						total = total + h + 2
-					end
-
-					innerLayout.Size = UDim2.new(1, -20, 0, total)
-					outerFrame.Size = UDim2.new(1, 0, 0, total + 14)
-				end
-
-				RecalcParagraph()
-				outerFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(RecalcParagraph)
-
-				function Paragraph:Visible(...) Funcs:ToggleVisible(outerFrame, ...) end
-				function Paragraph:Destroy() outerFrame:Destroy() end
-				return Paragraph
+				table.insert(lineLabels, lbl)
 			end
 
-			local PDesc = Configs.Text or Configs[2] or ""
-			local Frame, LabelFunc = ButtonFrame(Container, PName, PDesc, UDim2.new(1, -20))
+			local total = TITLE_HEIGHT + #lineLabels * (LINE_PADDING + LINE_HEIGHT)
+			innerLayout.Size = UDim2.new(1, -20, 0, total)
+			outerFrame.Size = UDim2.new(1, 0, 0, TOP_PADDING + total + BOTTOM_PADDING)
 
-			function Paragraph:Visible(...) Funcs:ToggleVisible(Frame, ...) end
-			function Paragraph:Destroy() Frame:Destroy() end
-			function Paragraph:SetTitle(Val) LabelFunc:SetTitle(GetStr(Val)) end
-			function Paragraph:SetDesc(Val) LabelFunc:SetDesc(GetStr(Val)) end
+			function Paragraph:SetTitle(Val)
+				Val = GetStr(Val)
+				TitleLabel.RichText = NeedsRichText(Val)
+				TitleLabel.Text = Val
+			end
+
+			function Paragraph:SetLine(Index, Val)
+				local lbl = lineLabels[Index]
+				if not lbl then return end
+				Val = GetStr(Val)
+				lbl.RichText = NeedsRichText(Val)
+				lbl.Text = Val
+			end
+
 			function Paragraph:Set(Val1, Val2)
-				if Val1 and Val2 then
-					LabelFunc:SetTitle(GetStr(Val1))
-					LabelFunc:SetDesc(GetStr(Val2))
-				elseif Val1 then
-					LabelFunc:SetDesc(GetStr(Val1))
+				local Cfg
+				if type(Val1) == "table" then
+					Cfg = Val1
+				else
+					Cfg = { Title = Val1 }
+					if type(Val2) == "string" and Val2 ~= "" then
+						Cfg.Text1 = Val2
+					end
 				end
+				if Cfg.Title or Cfg[1] then
+					self:SetTitle(Cfg.Title or Cfg[1])
+				end
+
+				local i = 1
+				while Cfg["Text"..i] do
+					local text = GetStr(Cfg["Text"..i])
+					local lbl = lineLabels[i]
+					if lbl then
+						lbl.RichText = NeedsRichText(text)
+						lbl.Text = text
+						lbl.Visible = true
+					else
+						lbl = InsertTheme(Create("TextLabel", innerLayout, {
+							Size = UDim2.new(1, 0, 0, LINE_HEIGHT),
+							BackgroundTransparency = 1,
+							Font = Enum.Font.GothamMedium,
+							TextColor3 = Theme["Color Text"],
+							TextSize = 9.5,
+							TextXAlignment = Enum.TextXAlignment.Left,
+							TextTruncate = Enum.TextTruncate.AtEnd,
+							RichText = NeedsRichText(text),
+							Text = text,
+							LayoutOrder = i,
+							Name = "Line"..i
+						}), "Text")
+						lineLabels[i] = lbl
+					end
+					i = i + 1
+				end
+
+				local visibleCount = i - 1
+				for j = i, #lineLabels do
+					if lineLabels[j] then lineLabels[j].Visible = false end
+				end
+
+				local total = TITLE_HEIGHT + visibleCount * (LINE_PADDING + LINE_HEIGHT)
+				innerLayout.Size = UDim2.new(1, -20, 0, total)
+				outerFrame.Size = UDim2.new(1, 0, 0, TOP_PADDING + total + BOTTOM_PADDING)
 			end
+
+			function Paragraph:Visible(...) Funcs:ToggleVisible(outerFrame, ...) end
+			function Paragraph:Destroy() outerFrame:Destroy() end
 			return Paragraph
 		end
 
@@ -4117,7 +4388,7 @@ function redzlib:MakeWindow(Configs)
 				Position = UDim2.new(1, -10, 0.5),
 				AnchorPoint = Vector2.new(1, 0.5),
 				BackgroundTransparency = 1,
-				Image = "rbxassetid://90807822312318"
+				Image = "rbxassetid://10734898194"
 			})
 
 			FButton.Activated:Connect(function()
@@ -4227,33 +4498,35 @@ function redzlib:MakeWindow(Configs)
 			local DMultiSelect = Configs.MultiSelect or false
 			local Callback = Funcs:GetCallback(Configs, 4)
 
-			local Button, LabelFunc = ButtonFrame(Container, DName, DDesc, UDim2.new(1, -20), 9)
+			local Button, LabelFunc = ButtonFrame(Container, DName, DDesc, UDim2.new(1, -180))
 
 			local SelectedFrame = InsertTheme(Create("Frame", Button, {
-				Size = UDim2.new(1, -20, 0, 12),
-				Position = UDim2.new(0, 10, 0, 20),
+				Size = UDim2.new(0, 150, 0, 18),
+				Position = UDim2.new(1, -10, 0.5),
+				AnchorPoint = Vector2.new(1, 0.5),
 				BackgroundColor3 = Theme["Color Theme"],
 				BackgroundTransparency = 0.85,
 			}), "Theme")
 			Make("Corner", SelectedFrame, UDim.new(0, 4))
 
 			local ActiveLabel = InsertTheme(Create("TextLabel", SelectedFrame, {
-				Size = UDim2.new(1, -26, 1, 0),
+				Size = UDim2.new(1, -28, 0.85, 0),
 				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0, 10, 0.5, 0),
+				Position = UDim2.new(0, 8, 0.5, 0),
 				BackgroundTransparency = 1,
 				Font = Enum.Font.GothamBold,
 				TextSize = 10,
+				TextTruncate = Enum.TextTruncate.AtEnd,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				TextColor3 = Theme["Color Text"],
 				Text = "..."
 			}), "Text")
 
 			local Arrow = Create("ImageLabel", SelectedFrame, {
-				Size = UDim2.new(0, 10, 0, 10),
+				Size = UDim2.new(0, 14, 0, 14),
 				Position = UDim2.new(1, -8, 0.5, 0),
 				AnchorPoint = Vector2.new(1, 0.5),
-				Image = "rbxassetid://10709791523",
+				Image = "rbxassetid://10709790948",
 				BackgroundTransparency = 1
 			})
 
@@ -4337,7 +4610,7 @@ function redzlib:MakeWindow(Configs)
 				CreateTween({Arrow, "Rotation", 0, 0.2})
 				CreateTween({DropFrame, "Size", UDim2.new(0, 152, 0, 0), 0.2, true})
 				CreateTween({Arrow, "ImageColor3", Color3.fromRGB(255, 255, 255), 0.2})
-				Arrow.Image = "rbxassetid://10709791523"
+				Arrow.Image = "rbxassetid://10709790948"
 				NoClickFrame.Visible = false
 				SearchBox.Text = ""
 				WaitDrop = false
@@ -4364,14 +4637,14 @@ function redzlib:MakeWindow(Configs)
 				if WaitDrop then return end
 				WaitDrop = true
 				if NoClickFrame.Visible then
-					Arrow.Image = "rbxassetid://10709791523"
+					Arrow.Image = "rbxassetid://10709790948"
 					CreateTween({Arrow, "ImageColor3", Color3.fromRGB(255, 255, 255), 0.2})
 					CreateTween({DropFrame, "Size", UDim2.new(0, 152, 0, 0), 0.2, true})
 					NoClickFrame.Visible = false
 					SearchBox.Text = ""
 				else
 					NoClickFrame.Visible = true
-					Arrow.Image = "rbxassetid://10709790948"
+					Arrow.Image = "rbxassetid://10709791523"
 					CreateTween({Arrow, "ImageColor3", Theme["Color Theme"], 0.2})
 					CreateTween({DropFrame, "Size", GetFrameSize(), 0.2, true})
 				end
@@ -4435,7 +4708,7 @@ function redzlib:MakeWindow(Configs)
 						if #SelectedValues == 0 then
 							ActiveLabel.Text = "..."
 						else
-							local maxW = SelectedFrame.AbsoluteSize.X - 30
+							local maxW = math.max(SelectedFrame.AbsoluteSize.X - 30, 10)
 							local full = table.concat(SelectedValues, ", ")
 							local fitted = full
 							if TextService:GetTextSize(full, 8, Enum.Font.GothamBold, Vector2.new(9999, 20)).X > maxW then
@@ -4450,10 +4723,11 @@ function redzlib:MakeWindow(Configs)
 									fitted = candidate
 								end
 							end
-							ActiveLabel.Text = fitted
+							ActiveLabel.Text = (fitted ~= "" and fitted) or "..."
 						end
 					else
-						ActiveLabel.Text = tostring(Selected or "...")
+						local text = tostring(Selected or "...")
+						ActiveLabel.Text = (text ~= "" and text) or "..."
 					end
 				end
 
@@ -4747,62 +5021,69 @@ function redzlib:MakeWindow(Configs)
 			if CheckFlag(Flag) then Default = GetFlag(Flag) end
 			Default = math.clamp(tonumber(Default) or Min, Min, Max)
 
-			local Button, LabelFunc = ButtonFrame(Container, SName, SDesc, UDim2.new(1, -20), 9)
-			local OwnContainer = Container
+			local Button, LabelFunc = ButtonFrame(Container, SName, SDesc, UDim2.new(1, -180))
 
-			local InputHolder = InsertTheme(Create("Frame", Button, {
-				Size = UDim2.new(0, 36, 0, 12),
-				Position = UDim2.new(0, 10, 0, 20),
-				BackgroundColor3 = Theme["Color Theme"],
-				BackgroundTransparency = 0.85,
-			}), "Theme")
-			Make("Corner", InputHolder, UDim.new(0, 4))
-
-			local ValueInput = InsertTheme(Create("TextBox", InputHolder, {
-				Size = UDim2.new(1, -6, 1, 0),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(0.5, 0, 0.5, 0),
-				BackgroundTransparency = 1,
-				Font = Enum.Font.FredokaOne,
-				TextSize = 10,
-				TextColor3 = Theme["Color Text"],
-				Text = tostring(Default),
-				ClearTextOnFocus = true,
-				TextXAlignment = "Center"
-			}), "Text")
+			local CONTROL_WIDTH = 150
+			local RIGHT_MARGIN = 10
+			local INPUT_WIDTH = 38
+			local GAP = 8
+			local SLIDER_WIDTH = CONTROL_WIDTH - INPUT_WIDTH - GAP
 
 			local SliderHolder = Create("TextButton", Button, {
-				Size = UDim2.new(1, -56, 0, 12),
-				Position = UDim2.new(0, 48, 0, 20),
+				Size = UDim2.new(0, SLIDER_WIDTH, 1, 0),
+				Position = UDim2.new(1, -RIGHT_MARGIN, 0, 0),
+				AnchorPoint = Vector2.new(1, 0),
 				AutoButtonColor = false,
 				Text = "",
 				BackgroundTransparency = 1
 			})
 
 			local SliderBar = InsertTheme(Create("Frame", SliderHolder, {
-				BackgroundColor3 = Theme["Color Stroke"],
-				Size = UDim2.new(1, -20, 0, 6),
-				Position = UDim2.new(0.5, 0, 0.5),
-				AnchorPoint = Vector2.new(0.5, 0.5)
-			}), "Stroke")
-			Make("Corner", SliderBar)
+				BackgroundColor3 = Theme["Color Theme"],
+				BackgroundTransparency = 0.85,
+				Size = UDim2.new(1, 0, 0, 6),
+				Position = UDim2.new(1, 0, 0.5, 0),
+				AnchorPoint = Vector2.new(1, 0.5)
+			}), "Theme")
+			Make("Corner", SliderBar, UDim.new(0.5, 0))
 
 			local Indicator = InsertTheme(Create("Frame", SliderBar, {
 				BackgroundColor3 = Theme["Color Theme"],
 				Size = UDim2.fromScale(0, 1),
 				BorderSizePixel = 0
 			}), "Theme")
-			Make("Corner", Indicator)
+			Make("Corner", Indicator, UDim.new(0.5, 0))
 
 			local SliderIcon = Create("Frame", SliderBar, {
-				Size = UDim2.new(0, 6, 0, 12),
+				Size = UDim2.new(0, 12, 0, 12),
 				BackgroundColor3 = Color3.fromRGB(220, 220, 220),
 				Position = UDim2.fromScale(0, 0.5),
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				BackgroundTransparency = 0.2
 			})
-			Make("Corner", SliderIcon)
+			Make("Corner", SliderIcon, UDim.new(0.5, 0))
 
+			local InputHolder = InsertTheme(Create("Frame", Button, {
+				Size = UDim2.new(0, INPUT_WIDTH, 0, 18),
+				Position = UDim2.new(1, -(RIGHT_MARGIN + SLIDER_WIDTH + GAP), 0.5),
+				AnchorPoint = Vector2.new(1, 0.5),
+				BackgroundColor3 = Theme["Color Theme"],
+				BackgroundTransparency = 0.85,
+			}), "Theme")
+			Make("Corner", InputHolder, UDim.new(0, 4))
+
+			local ValueInput = InsertTheme(Create("TextBox", InputHolder, {
+				Size = UDim2.new(1, -6, 0.85, 0),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, 0, 0.5, 0),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.FredokaOne,
+				TextScaled = true,
+				TextColor3 = Theme["Color Text"],
+				Text = tostring(Default),
+				ClearTextOnFocus = true,
+				TextXAlignment = "Center"
+			}), "Text")
 
 			local currentValue = Default
 			local isFocused = false
@@ -4873,12 +5154,12 @@ function redzlib:MakeWindow(Configs)
 			end
 
 			SliderHolder.MouseButton1Down:Connect(function()
-				OwnContainer.ScrollingEnabled = false
+				Container.ScrollingEnabled = false
 				while UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) do
 					task.wait()
 					ControlPos()
 				end
-				OwnContainer.ScrollingEnabled = true
+				Container.ScrollingEnabled = true
 			end)
 
 			ValueInput:GetPropertyChangedSignal("Text"):Connect(function()
@@ -4890,18 +5171,29 @@ function redzlib:MakeWindow(Configs)
 
 			ValueInput.Focused:Connect(function()
 				isFocused = true
-				OwnContainer.ScrollingEnabled = false
+				Container.ScrollingEnabled = false
 			end)
+
+			local function CommitTypedValue(rawText)
+				local num = tonumber(rawText)
+				if not num then
+					ValueInput.Text = FormatValue(currentValue)
+					return
+				end
+				local clamped = math.clamp(num, Min, Max)
+				currentValue = clamped
+				ApplyVisual(ValueToScale(clamped))
+				if clamped ~= num then
+					ValueInput.Text = FormatValue(clamped)
+				end
+				SetFlag(Flag, clamped)
+				Funcs:FireCallback(Callback, clamped)
+			end
 
 			ValueInput.FocusLost:Connect(function()
 				isFocused = false
-				OwnContainer.ScrollingEnabled = true
-				local num = tonumber(ValueInput.Text)
-				if num then
-					SetSlider(num)
-				else
-					ValueInput.Text = FormatValue(currentValue)
-				end
+				Container.ScrollingEnabled = true
+				CommitTypedValue(ValueInput.Text)
 			end)
 
 			local loadedFromFlag = CheckFlag(Flag)
@@ -4943,24 +5235,24 @@ function redzlib:MakeWindow(Configs)
 
 			if type(TDefault) ~= "string" then TDefault = "" end
 
-			local Button, LabelFunc = ButtonFrame(Container, TName, TDesc, UDim2.new(1, -20), 9)
+			local Button, LabelFunc = ButtonFrame(Container, TName, TDesc, UDim2.new(1, -38))
 
 			local SelectedFrame = InsertTheme(Create("Frame", Button, {
-				Size = UDim2.new(1, -20, 0, 12),
-				Position = UDim2.new(0, 10, 0, 20),
+				Size = UDim2.new(0, 150, 0, 18),
+				Position = UDim2.new(1, -10, 0.5),
+				AnchorPoint = Vector2.new(1, 0.5),
 				BackgroundColor3 = Theme["Color Theme"],
 				BackgroundTransparency = 0.85,
 			}), "Theme")
 			Make("Corner", SelectedFrame, UDim.new(0, 4))
 
 			local TextBoxInput = InsertTheme(Create("TextBox", SelectedFrame, {
-				Size = UDim2.new(1, -16, 1, 0),
-				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0, 8, 0.5, 0),
+				Size = UDim2.new(0.85, 0, 0.85, 0),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, 0, 0.5, 0),
 				BackgroundTransparency = 1,
 				Font = Enum.Font.GothamBold,
-				TextSize = 10,
-				TextXAlignment = Enum.TextXAlignment.Left,
+				TextScaled = true,
 				TextColor3 = Theme["Color Text"],
 				ClearTextOnFocus = TClearText,
 				PlaceholderText = TPlaceholderText,
@@ -5009,7 +5301,7 @@ function redzlib:MakeWindow(Configs)
 			local Invite   = Configs[3] or Configs.Invite or ""
 
 			local hasLogo = type(Logo) == "string" and Logo:gsub(" ", ""):len() > 0
-			if hasLogo then Logo = redzlib:GetIcon(Logo) end
+			if hasLogo then Logo = veltrolib:GetIcon(Logo) end
 
 			local Card = InsertTheme(Create("Frame", Container, {
 				Size = UDim2.new(1, 0, 0, 80),
@@ -5017,7 +5309,7 @@ function redzlib:MakeWindow(Configs)
 				BackgroundTransparency = 0.85,
 				Name = "Option"
 			}), "Theme")
-			Make("Corner", Card, UDim.new(0, 6))
+			Make("Corner", Card, UDim.new(0, 3))
 
 			if hasLogo then
 				local IconFrame = InsertTheme(Create("Frame", Card, {
@@ -5030,11 +5322,15 @@ function redzlib:MakeWindow(Configs)
 				Make("Corner", IconFrame, UDim.new(0, 5))
 
 				Create("ImageLabel", IconFrame, {
-					Size = UDim2.new(1, -6, 1, -6),
-					Position = UDim2.new(0, 3, 0, 3),
+					Size = UDim2.new(1, 0, 1, 0),
+					Position = UDim2.new(0, 0, 0, 0),
 					BackgroundTransparency = 1,
 					Image = Logo,
-					ScaleType = Enum.ScaleType.Fit
+					ImageColor3 = Color3.new(1, 1, 1),
+					ImageTransparency = 0.1,
+					ScaleType = Enum.ScaleType.Crop
+				}, {
+					Create("UICorner", { CornerRadius = UDim.new(0, 5) })
 				})
 			end
 
@@ -5107,71 +5403,7 @@ function redzlib:MakeWindow(Configs)
 			return DiscordInvite
 		end
 
-		local LeftGroup, RightGroup
-
-		local function MakeSideScroll(ColumnName, AnchorRight)
-			local Side = InsertTheme(Create("ScrollingFrame", {
-				AnchorPoint = AnchorRight and Vector2.new(1, 0) or Vector2.new(0, 0),
-				Position = AnchorRight and UDim2.new(1, 0, 0, 0) or UDim2.new(0, 0, 0, 0),
-				Size = UDim2.new(0.5, -2, 1, 0),
-				BackgroundTransparency = 1,
-				ScrollBarThickness = 0,
-				ScrollBarImageTransparency = 1,
-				ScrollBarImageColor3 = Theme["Color Theme"],
-				AutomaticCanvasSize = "Y",
-				ScrollingDirection = "Y",
-				BorderSizePixel = 0,
-				CanvasSize = UDim2.new(),
-				Name = ColumnName
-			}, {
-				Create("UIPadding", {
-					PaddingLeft = UDim.new(0, 6),
-					PaddingRight = UDim.new(0, 6),
-					PaddingTop = UDim.new(0, 6),
-					PaddingBottom = UDim.new(0, 6)
-				}),
-				Create("UIListLayout", { Padding = UDim.new(0, 5) })
-			}), "ScrollBar")
-
-			table.insert(ContainerList, Side)
-			if Container.Parent then Side.Parent = Containers end
-			return Side
-		end
-
-		local function MakeColumn(ColumnFrame)
-			local Column = {}
-			local function WithColumn(method, cfg)
-				local prev = Container
-				Container = ColumnFrame
-				local result = method(Tab, cfg)
-				Container = prev
-				return result
-			end
-			function Column:AddSection(cfg)       return WithColumn(Tab.AddSection,       cfg) end
-			function Column:AddDivider(cfg)        return WithColumn(Tab.AddDivider,        cfg) end
-			function Column:AddParagraph(cfg)      return WithColumn(Tab.AddParagraph,      cfg) end
-			function Column:AddButton(cfg)         return WithColumn(Tab.AddButton,         cfg) end
-			function Column:AddToggle(cfg)         return WithColumn(Tab.AddToggle,         cfg) end
-			function Column:AddDropdown(cfg)       return WithColumn(Tab.AddDropdown,       cfg) end
-			function Column:AddSlider(cfg)         return WithColumn(Tab.AddSlider,         cfg) end
-			function Column:AddTextBox(cfg)        return WithColumn(Tab.AddTextBox,        cfg) end
-			function Column:AddDiscordInvite(cfg)  return WithColumn(Tab.AddDiscordInvite,  cfg) end
-			return Column
-		end
-
-		function Tab:Left()
-			LeftColumn = LeftColumn or MakeSideScroll("LeftColumn", false)
-			LeftGroup = LeftGroup or MakeColumn(LeftColumn)
-			return LeftGroup
-		end
-
-		function Tab:Right()
-			RightColumn = RightColumn or MakeSideScroll("RightColumn", true)
-			RightGroup = RightGroup or MakeColumn(RightColumn)
-			return RightGroup
-		end
-
-		return Tab, Tab:Left(), Tab:Right()
+		return Tab
 	end
 
 
@@ -5180,4 +5412,4 @@ function redzlib:MakeWindow(Configs)
 	return Window
 end
 
-return redzlib
+return veltrolib
